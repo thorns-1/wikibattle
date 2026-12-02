@@ -1,3 +1,5 @@
+import { normalizeTitle } from './api.js'
+
 const reSimpleWiki = /^\/wiki\//
 const reIndexWiki = /^\/w\/index\.php\?title=(.*?)(?:&|$)/
 const reInvalidPages = /^(File|Template|Special|Help|Wikipedia|Portal|Draft|Category|User|Talk):/i
@@ -19,7 +21,7 @@ export function titleFromHref (href) {
   }
   if (!next) return null
 
-  next = decodeURIComponent(next).replace(/#.*?$/, '').replace(/_/g, ' ')
+  next = normalizeTitle(next.replace(/#.*?$/, ''))
   if (reInvalidPages.test(next)) return null
   return next
 }

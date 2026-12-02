@@ -107,7 +107,22 @@ export async function getBacklinks (title) {
 }
 
 export function normalizeTitle (title) {
-  return decodeURIComponent(String(title)).replace(/_/g, ' ').trim()
+  const raw = String(title)
+  // Wikipedia link lists can include bare `%` sequences that aren't valid
+  // URI encoding; decodeURIComponent would throw and abort linksTo().
+  let decoded = raw
+  try {
+    decoded = decodeURIComponent(raw)
+  } catch {
+    try {
+      decoded = raw.replace(/%([\dA-Fa-f]{2})/g, (_, hex) =>
+        String.fromCharCode(Number.parseInt(hex, 16))
+      )
+    } catch {
+      decoded = raw
+    }
+  }
+  return decoded.replace(/_/g, ' ').trim()
 }
 
 export function clearPageCache () {
