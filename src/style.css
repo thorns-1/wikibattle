@@ -269,6 +269,12 @@ input {
   border-right: none;
 }
 
+/* Mirror only: no wheel/scrollbar/link interaction; scrollTop sync still works. */
+.player.opponent .article-scroll {
+  pointer-events: none;
+  overflow: hidden;
+}
+
 .player-head {
   display: flex;
   align-items: baseline;

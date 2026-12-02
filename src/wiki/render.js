@@ -66,8 +66,6 @@ export function mountArticle (container, html, options = {}) {
       })
     }
     container.addEventListener('scroll', scrollHandler, { passive: true })
-  } else {
-    container.addEventListener('wheel', (e) => e.preventDefault(), { passive: false })
   }
 
   return () => {
