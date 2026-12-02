@@ -36,6 +36,7 @@ export function mountArticle (container, html, options = {}) {
   const { interactive = false, onNavigate, onScroll } = options
 
   container.innerHTML = html
+  container.scrollTop = 0
 
   // Strip edit / external noise somewhat
   container.querySelectorAll('.mw-editsection, .navbox, .vertical-navbox').forEach((el) => el.remove())

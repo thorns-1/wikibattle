@@ -59,6 +59,15 @@ input {
   min-height: 100vh;
 }
 
+/* In-game: lock the shell to the viewport so .article-scroll (not the window) scrolls. */
+#app:has(.players) {
+  height: 100vh;
+  max-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 .topbar {
   padding: 1rem 1.25rem;
   border-bottom: 1px solid var(--line);
@@ -197,9 +206,9 @@ input {
 }
 
 .game-top {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 5;
+  flex-shrink: 0;
   display: flex;
   gap: 1rem;
   align-items: flex-start;
@@ -241,7 +250,9 @@ input {
 .players {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  min-height: calc(100vh - var(--topbar-h));
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .player {
@@ -251,6 +262,7 @@ input {
   border-right: 1px solid var(--line);
   background: var(--panel);
   min-height: 0;
+  overflow: hidden;
 }
 
 .player.opponent {
@@ -383,11 +395,11 @@ input {
 
   .players {
     grid-template-columns: 1fr;
-    min-height: auto;
+    grid-template-rows: 1fr 1fr;
   }
 
   .player {
-    min-height: 50vh;
+    min-height: 0;
     border-right: none;
     border-bottom: 1px solid var(--line);
   }
