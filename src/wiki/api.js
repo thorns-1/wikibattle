@@ -51,12 +51,21 @@ export async function getPage (title) {
 }
 
 /**
+ * Compare article titles the way Wikipedia link lists do (space/underscore insensitive).
+ * @param {string} a
+ * @param {string} b
+ */
+export function sameTitle (a, b) {
+  return normalizeTitle(a).replace(/ /g, '_').toLowerCase() ===
+    normalizeTitle(b).replace(/ /g, '_').toLowerCase()
+}
+
+/**
  * @param {{ links: string[] }} page
  * @param {string} target
  */
 export function linksTo (page, target) {
-  const want = normalizeTitle(target).replace(/ /g, '_')
-  return page.links.some((link) => normalizeTitle(link).replace(/ /g, '_') === want)
+  return page.links.some((link) => sameTitle(link, target))
 }
 
 /**

@@ -1,6 +1,14 @@
 import { MSG, HINT_MS, BACKLINKS_MS } from './protocol.js'
 import { send, onMessage } from '../peer/connection.js'
-import { getPage, linksTo, getHint, getBacklinks, normalizeTitle, clearPageCache } from '../wiki/api.js'
+import {
+  getPage,
+  linksTo,
+  getHint,
+  getBacklinks,
+  normalizeTitle,
+  sameTitle,
+  clearPageCache
+} from '../wiki/api.js'
 import { randomPair, loadPages } from '../wiki/pages.js'
 
 /**
@@ -36,7 +44,22 @@ export function createHostGame (conn, { hostPeerId, guestPeerId, onEvent }) {
     clearTimers()
     clearPageCache()
     await loadPages()
-    const [origin, goal] = pair || randomPair()
+    const [rawOrigin, rawGoal] = pair || randomPair()
+
+    // Resolve redirects so the Target header and win check use canonical titles.
+    const [originPage, goalPage] = await Promise.all([
+      getPage(rawOrigin),
+      getPage(rawGoal)
+    ])
+    const origin = originPage.title
+    const goal = goalPage.title
+
+    if (!sameTitle(rawOrigin, origin) || !sameTitle(rawGoal, goal)) {
+      console.info('[wikibattle] canonicalized start pair', {
+        origin: { from: rawOrigin, to: origin },
+        goal: { from: rawGoal, to: goal }
+      })
+    }
 
     round = {
       origin,
@@ -85,18 +108,40 @@ export function createHostGame (conn, { hostPeerId, guestPeerId, onEvent }) {
 
   async function navigatePlayer (playerId, to, { force = false } = {}) {
     if (!round || round.over) return
-    const title = to == null ? null : normalizeTitle(to)
+    const requested = to == null ? null : normalizeTitle(to)
 
-    if (!force && title != null) {
+    if (!force && requested != null) {
       const from = currentPage(playerId)
-      if (!from) return
+      if (!from) {
+        console.warn('[wikibattle] navigate rejected: no current page', { playerId, requested })
+        return
+      }
       try {
         const page = await getPage(from)
-        if (!linksTo(page, title)) {
+        if (!linksTo(page, requested)) {
+          console.warn('[wikibattle] navigate rejected: page does not link to target', {
+            playerId,
+            from,
+            requested
+          })
           return
         }
       } catch (err) {
-        console.warn('navigate validation failed', err)
+        console.warn('[wikibattle] navigate validation failed', { playerId, from, requested, err })
+        return
+      }
+    }
+
+    let title = requested
+    if (requested != null) {
+      try {
+        const dest = await getPage(requested)
+        title = dest.title
+        if (!sameTitle(requested, title)) {
+          console.info('[wikibattle] navigated via redirect', { requested, canonical: title })
+        }
+      } catch (err) {
+        console.warn('[wikibattle] failed to resolve destination page', { requested, err })
         return
       }
     }
@@ -109,7 +154,7 @@ export function createHostGame (conn, { hostPeerId, guestPeerId, onEvent }) {
 
     broadcast({ type: MSG.NAVIGATED, playerId, title })
 
-    if (title != null && normalizeTitle(title) === normalizeTitle(round.goal)) {
+    if (title != null && sameTitle(title, round.goal)) {
       endRound(playerId)
     }
   }
@@ -127,7 +172,10 @@ export function createHostGame (conn, { hostPeerId, guestPeerId, onEvent }) {
 
   function handleMessage (message) {
     if (!round || round.over) {
-      if (message.type === MSG.NAVIGATE) return
+      if (message.type === MSG.NAVIGATE) {
+        console.warn('[wikibattle] navigate ignored: round not active', message.title)
+        return
+      }
     }
 
     switch (message.type) {
@@ -136,7 +184,6 @@ export function createHostGame (conn, { hostPeerId, guestPeerId, onEvent }) {
         break
       case MSG.SCROLL:
         emitLocal({ ...message, playerId: guestPeerId })
-        // host does not need to echo scroll back to guest about themselves
         break
       default:
         break
