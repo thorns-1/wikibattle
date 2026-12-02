@@ -1,0 +1,20 @@
+{
+  "name": "wikibattle-webrtc",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "1v1 Wikipedia races over PeerJS (no app server).",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "update:assets": "node scripts/update-wiki-assets.js"
+  },
+  "dependencies": {
+    "peerjs": "^1.5.5"
+  },
+  "devDependencies": {
+    "cheerio": "^1.1.2",
+    "vite": "^8.3.6"
+  }
+}
