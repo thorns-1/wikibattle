@@ -1,4 +1,5 @@
 import Peer from 'peerjs'
+import { debugProtocol } from '../debug.js'
 
 /**
  * Create a host peer that waits for one guest connection.
@@ -44,12 +45,14 @@ export function joinHost (hostId, { onPeerId, onConnection, onError }) {
 
 export function send (conn, message) {
   if (!conn || !conn.open) return
+  debugProtocol('out', message)
   conn.send(message)
 }
 
 export function onMessage (conn, handler) {
   conn.on('data', (data) => {
     if (data && typeof data === 'object' && data.type) {
+      debugProtocol('in', data)
       handler(data)
     }
   })
