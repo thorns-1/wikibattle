@@ -69,7 +69,9 @@ export function createHostGame (conn, { hostPeerId, guestPeerId, onEvent }) {
         [hostPeerId]: [],
         [guestPeerId]: []
       },
-      over: false
+      over: false,
+      hintSent: false,
+      backlinksSent: false
     }
 
     const startMsg = {
@@ -85,25 +87,49 @@ export function createHostGame (conn, { hostPeerId, guestPeerId, onEvent }) {
     await navigatePlayer(hostPeerId, origin, { force: true })
     await navigatePlayer(guestPeerId, origin, { force: true })
 
-    hintTimer = setTimeout(async () => {
-      if (!round || round.over) return
-      try {
-        const text = await getHint(round.goal)
-        broadcast({ type: MSG.HINT, text })
-      } catch (err) {
-        console.warn('hint failed', err)
-      }
-    }, HINT_MS)
+    hintTimer = setTimeout(() => { revealHint() }, HINT_MS)
+    backlinksTimer = setTimeout(() => { revealBacklinks() }, BACKLINKS_MS)
+  }
 
-    backlinksTimer = setTimeout(async () => {
+  async function revealHint () {
+    if (!round || round.over || round.hintSent) return
+    round.hintSent = true
+    if (hintTimer) {
+      clearTimeout(hintTimer)
+      hintTimer = null
+    }
+    try {
+      const text = await getHint(round.goal)
       if (!round || round.over) return
-      try {
-        const titles = await getBacklinks(round.goal)
-        broadcast({ type: MSG.BACKLINKS, titles })
-      } catch (err) {
-        console.warn('backlinks failed', err)
-      }
-    }, BACKLINKS_MS)
+      broadcast({ type: MSG.HINT, text })
+    } catch (err) {
+      console.warn('hint failed', err)
+      if (round) round.hintSent = false
+    }
+  }
+
+  async function revealBacklinks () {
+    if (!round || round.over || round.backlinksSent) return
+    round.backlinksSent = true
+    if (backlinksTimer) {
+      clearTimeout(backlinksTimer)
+      backlinksTimer = null
+    }
+    try {
+      const titles = await getBacklinks(round.goal)
+      if (!round || round.over) return
+      broadcast({ type: MSG.BACKLINKS, titles })
+    } catch (err) {
+      console.warn('backlinks failed', err)
+      if (round) round.backlinksSent = false
+    }
+  }
+
+  /** First press: hint. Second press (hint already shown): backlinks. */
+  async function forceAssist () {
+    if (!round || round.over) return
+    if (!round.hintSent) return revealHint()
+    if (!round.backlinksSent) return revealBacklinks()
   }
 
   async function navigatePlayer (playerId, to, { force = false } = {}) {
@@ -201,6 +227,7 @@ export function createHostGame (conn, { hostPeerId, guestPeerId, onEvent }) {
 
   return {
     startRound,
+    forceAssist,
     /** Local player (host) requested a navigation */
     requestNavigate (title) {
       return navigatePlayer(hostPeerId, title)

@@ -146,7 +146,7 @@ export function renderJoin (root, { status, hostId = '', onConnect, onCancel }) 
 /**
  * Build the in-game shell once; update via returned helpers.
  */
-export function renderGameShell (root, { showRematch = false } = {}) {
+export function renderGameShell (root, { showHostControls = false } = {}) {
   root.innerHTML = `
     <header class="topbar game-top">
       <div class="goal-wrap">
@@ -154,7 +154,8 @@ export function renderGameShell (root, { showRematch = false } = {}) {
         <h1 class="goal-title" data-goal>…</h1>
       </div>
       <div class="game-top-actions">
-        <button type="button" class="btn" data-rematch-ingame ${showRematch ? '' : 'hidden'}>Rematch</button>
+        <button type="button" class="btn" data-rematch-ingame ${showHostControls ? '' : 'hidden'}>Rematch</button>
+        <button type="button" class="btn" data-force-hint ${showHostControls ? '' : 'hidden'}>Force hint</button>
         <div class="hint-wrap" data-hint hidden></div>
       </div>
     </header>
@@ -189,6 +190,7 @@ export function renderGameShell (root, { showRematch = false } = {}) {
     goal: root.querySelector('[data-goal]'),
     hint: root.querySelector('[data-hint]'),
     rematchInGame: root.querySelector('[data-rematch-ingame]'),
+    forceHint: root.querySelector('[data-force-hint]'),
     youTitle: root.querySelector('[data-you-title]'),
     youSteps: root.querySelector('[data-you-steps]'),
     youArticle: root.querySelector('[data-you-article]'),

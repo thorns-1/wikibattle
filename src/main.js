@@ -203,9 +203,17 @@ function requestRematch () {
   })
 }
 
+function requestForceAssist () {
+  if (state.role !== 'host' || !game?.forceAssist) return
+  game.forceAssist().catch((err) => {
+    console.error(err)
+    alert(`Force hint failed: ${err.message}`)
+  })
+}
+
 function enterGame () {
   ui = renderGameShell(app, {
-    showRematch: state.role === 'host'
+    showHostControls: state.role === 'host'
   })
   ui.youMask.hidden = false
   ui.youMask.className = 'mask loading'
@@ -213,6 +221,9 @@ function enterGame () {
   ui.rematchInGame?.addEventListener('click', () => {
     ui.overlay.hidden = true
     requestRematch()
+  })
+  ui.forceHint?.addEventListener('click', () => {
+    requestForceAssist()
   })
 }
 
