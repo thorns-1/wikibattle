@@ -18,6 +18,21 @@ export function inviteUrl (peerId) {
   return url.toString()
 }
 
+function flashCopied (button, ms = 1600) {
+  if (!button) return
+  if (button.dataset.copiedTimer) {
+    window.clearTimeout(Number(button.dataset.copiedTimer))
+  }
+  const original = button.dataset.copiedLabel || button.textContent
+  button.dataset.copiedLabel = original
+  button.textContent = 'Copied!'
+  button.dataset.copiedTimer = String(window.setTimeout(() => {
+    button.textContent = original
+    delete button.dataset.copiedTimer
+    delete button.dataset.copiedLabel
+  }, ms))
+}
+
 export function renderHome (root, { onCreate, onJoin, themeLabel = 'Light' }) {
   root.innerHTML = `
     <header class="topbar">
@@ -90,8 +105,16 @@ export function renderHostWaiting (root, { peerId, status, onCopyId, onCopyLink,
     </main>
   `
 
-  root.querySelector('[data-action="copy-link"]')?.addEventListener('click', onCopyLink)
-  root.querySelector('[data-action="copy-id"]')?.addEventListener('click', onCopyId)
+  root.querySelector('[data-action="copy-link"]')?.addEventListener('click', async (event) => {
+    const button = event.currentTarget
+    await onCopyLink?.()
+    flashCopied(button)
+  })
+  root.querySelector('[data-action="copy-id"]')?.addEventListener('click', async (event) => {
+    const button = event.currentTarget
+    await onCopyId?.()
+    flashCopied(button)
+  })
   root.querySelector('[data-action="cancel"]').addEventListener('click', onCancel)
 }
 
