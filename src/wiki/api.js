@@ -23,7 +23,9 @@ export async function getPage (title) {
       page: key.replace(/ /g, '_'),
       prop: 'text|links',
       disableeditsection: '1',
-      redirect: '1'
+      // MediaWiki param is `redirects` (plural). `redirect` is ignored, so old
+      // titles like "Camilla, Duchess of Cornwall" never become "Queen Camilla".
+      redirects: '1'
     }))
     if (!response.ok) throw new Error(`Wikipedia parse failed (${response.status})`)
     const data = await response.json()
