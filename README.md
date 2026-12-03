@@ -51,7 +51,3 @@ Reload after changing. Lines look like `[wikibattle:debug] in|out { type: 'navig
 ## Deploy
 
 `npm run build` outputs static files in `dist/`. Host that folder on GitHub Pages, Vercel (static), Netlify, etc. No serverless functions required. `vite.config.js` uses `base: './'` for project-page paths.
-
-## Design notes
-
-See [PLAN.md](./PLAN.md).
